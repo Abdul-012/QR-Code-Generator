@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Code Generator</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #f4f4f4; display: flex; flex-direction: column; align-items: center; margin-top: 50px; }
+        .container { background: #fff; padding: 30px 40px; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.1); }
+        input[type="text"] { width: 300px; padding: 10px; border: 1px solid #ccc; border-radius: 4px; }
+        button { padding: 10px 20px; border: none; background: #007bff; color: #fff; border-radius: 4px; cursor: pointer; margin-left: 10px; }
+        button:hover { background: #0056b3; }
+        #qr-result { margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>QR Code Generator</h2>
+        <form id="qr-form">
+            <input type="text" id="url" placeholder="Paste your URL here" required />
+            <select id="qr-size" style="margin-left:10px;">
+                <option value="200">Small</option>
+                <option value="300" selected>Medium</option>
+                <option value="400">Large</option>
+            </select>
+            <button type="submit">Generate QR</button>
+        </form>
+        <div id="qr-result"></div>
+    <div id="error-message" style="color:red;margin-top:10px;"></div>
+    </div>
+    <script>
+        document.getElementById('qr-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const url = document.getElementById('url').value;
+            const size = document.getElementById('qr-size').value;
+            const qrResult = document.getElementById('qr-result');
+            const errorMsg = document.getElementById('error-message');
+            qrResult.innerHTML = '';
+            errorMsg.textContent = '';
+            if (!url.trim()) {
+                errorMsg.textContent = 'Please enter a valid URL.';
+                return;
+            }
+            qrResult.innerHTML = 'Generating...';
+            try {
+                const response = await fetch('/generate-qr', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ url, size })
+                });
+                if (response.ok) {
+                    const blob = await response.blob();
+                    const imgUrl = URL.createObjectURL(blob);
+                    qrResult.innerHTML = `<img id="qr-img" src="${imgUrl}" alt="QR Code" style="margin-bottom:10px;"/><br><button id="download-btn">Download QR</button>`;
+                    document.getElementById('download-btn').onclick = function() {
+                        const a = document.createElement('a');
+                        a.href = imgUrl;
+                        a.download = 'qr_code.png';
+                        a.click();
+                    };
+                } else {
+                    qrResult.innerHTML = '';
+                    errorMsg.textContent = 'Failed to generate QR code.';
+                }
+            } catch (err) {
+                qrResult.innerHTML = '';
+                errorMsg.textContent = 'An error occurred.';
+            }
+        });
+    </script>
+</body>
+</html>
